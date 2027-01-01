@@ -1,5 +1,7 @@
 # ChipIn — One subscription. Everyone chips in.
 
+**Live app:** https://chipin-80016d.apps.deployvera.com · **Source:** https://github.com/alex1993azo-collab/chipin
+
 > Split one online subscription between friends. Everyone pays their seat share in **USDC on Solana**, and a **Vibed white-label virtual card** is issued and topped up for exactly the bill — with every event landing on a **signed (HMAC-SHA256) webhook ledger**.
 
 Built for **Vibed Hackathon** — White-label Cards API · USDC on Solana.
