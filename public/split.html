@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Split · ChipIn</title>
+  <meta name="description" content="A ChipIn split: friends pay their seat share in USDC on Solana, a Vibed virtual online card is issued and topped up for the bill, and every event lands on a signed webhook ledger.">
+  <meta name="theme-color" content="#05070d">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-page="split">
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/" aria-label="ChipIn — home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="30" height="30">
+            <defs>
+              <linearGradient id="brand-head-split" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#9945ff"/>
+                <stop offset="1" stop-color="#14f195"/>
+              </linearGradient>
+            </defs>
+            <rect x="5" y="4" width="18" height="18" rx="6" fill="url(#brand-head-split)" opacity=".45"/>
+            <rect x="9" y="9" width="18" height="18" rx="6" fill="url(#brand-head-split)"/>
+            <path d="M19.4 14.2a4 4 0 1 0 0 7.6" fill="none" stroke="#05070d" stroke-width="2.6" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-name">Chip<span>In</span></span>
+      </a>
+      <div class="header-right">
+        <span class="mode-badge mode-demo js-mode-badge" id="mode-badge"><span class="dot"></span><span class="mode-text">Sandbox Demo Mode — no real funds</span></span>
+        <a class="btn btn-ghost btn-sm" href="/">All splits</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap split-page" id="split-page">
+    <div class="mode-badge mode-demo js-mode-badge page-mode-badge"><span class="dot"></span><span class="mode-text">Sandbox Demo Mode — no real funds</span></div>
+
+    <div id="split-body" class="split-body">
+      <a class="back-link" href="/">← All splits</a>
+
+      <section id="split-hero" class="panel hero-panel" aria-live="polite">
+        <div class="skel skel-line" style="width:180px;height:20px"></div>
+        <div class="skel" style="height:64px;width:64px;border-radius:18px"></div>
+        <div class="skel skel-line" style="width:100%;height:96px"></div>
+      </section>
+
+      <div class="split-cols">
+        <section class="panel" id="seats-panel" aria-label="Seats"></section>
+        <aside class="panel" id="share-panel" aria-label="Share"></aside>
+      </div>
+
+      <section class="panel card-panel" id="card-panel" aria-label="Virtual card"></section>
+
+      <section class="panel ledger-panel" id="ledger-panel" aria-label="Signed ledger">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Live signed ledger</h2>
+            <p class="section-sub">Every event below was delivered to <code>POST /webhooks/vibed</code> and its <code>X-Vibed-Signature</code> (HMAC-SHA256 of the raw body) was verified before it touched the ledger.</p>
+          </div>
+          <span class="feed-live"><span class="dot" aria-hidden="true"></span>Live</span>
+        </div>
+        <div class="feed" id="ledger-feed" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <section class="panel not-found" id="not-found" hidden>
+      <h1>Split not found</h1>
+      <p>This split link is wrong or the split no longer exists.</p>
+      <a class="btn btn-primary" href="/">Back to all splits</a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span class="footer-brand">
+        <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true">
+          <defs>
+            <linearGradient id="brand-foot-split" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#9945ff"/>
+              <stop offset="1" stop-color="#14f195"/>
+            </linearGradient>
+          </defs>
+          <rect x="5" y="4" width="18" height="18" rx="6" fill="url(#brand-foot-split)" opacity=".45"/>
+          <rect x="9" y="9" width="18" height="18" rx="6" fill="url(#brand-foot-split)"/>
+          <path d="M19.4 14.2a4 4 0 1 0 0 7.6" fill="none" stroke="#05070d" stroke-width="2.6" stroke-linecap="round"/>
+        </svg>
+        ChipIn
+      </span>
+      <p class="footer-tag">Built for <strong>Vibed Hackathon</strong> — White-label Cards API · USDC on Solana</p>
+      <p class="footer-fine">ChipIn is open source under the MIT License. In Sandbox Demo Mode every payment, card and webhook is simulated locally and no real funds move.</p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/ui.js" defer></script>
+  <script src="/split.js" defer></script>
+</body>
+</html>

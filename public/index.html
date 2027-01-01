@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ChipIn — Split subscriptions, pay in USDC on Solana</title>
+  <meta name="description" content="ChipIn splits one online subscription between friends. Everyone pays their seat share in USDC on Solana, and a Vibed white-label virtual card pays the renewal — with every event on a signed webhook ledger.">
+  <meta name="theme-color" content="#05070d">
+  <meta property="og:title" content="ChipIn — One subscription. Everyone chips in.">
+  <meta property="og:description" content="Collect seat shares in USDC on Solana. A Vibed virtual online card is issued and topped up for exactly the bill. Signed webhooks keep the ledger honest. Built for the Vibed Hackathon.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-page="home">
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/" aria-label="ChipIn — home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="30" height="30">
+            <defs>
+              <linearGradient id="brand-head" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#9945ff"/>
+                <stop offset="1" stop-color="#14f195"/>
+              </linearGradient>
+            </defs>
+            <rect x="5" y="4" width="18" height="18" rx="6" fill="url(#brand-head)" opacity=".45"/>
+            <rect x="9" y="9" width="18" height="18" rx="6" fill="url(#brand-head)"/>
+            <path d="M19.4 14.2a4 4 0 1 0 0 7.6" fill="none" stroke="#05070d" stroke-width="2.6" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-name">Chip<span>In</span></span>
+      </a>
+      <div class="header-right">
+        <span class="mode-badge mode-demo js-mode-badge" id="mode-badge"><span class="dot"></span><span class="mode-text">Sandbox Demo Mode — no real funds</span></span>
+        <button class="btn btn-primary btn-sm" type="button" data-open-create>
+          <span class="btn-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </span>
+          New split
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero wrap">
+      <div class="mode-badge mode-demo js-mode-badge hero-mode-badge"><span class="dot"></span><span class="mode-text">Sandbox Demo Mode — no real funds</span></div>
+      <div class="hero-eyebrow">
+        <span class="pill">White-label Cards API</span>
+        <span class="dot-sep" aria-hidden="true"></span>
+        <span>USDC on Solana</span>
+        <span class="dot-sep" aria-hidden="true"></span>
+        <span>Built for Vibed Hackathon</span>
+      </div>
+      <h1>One subscription.<br><span class="grad-text">Everyone chips in.</span></h1>
+      <p class="hero-sub">ChipIn turns one shared bill into clean, fair seat shares. Friends pay their part in <strong>USDC on Solana</strong>, a <strong>Vibed virtual online card</strong> is issued and topped up for exactly the bill, and signed webhooks keep every cent on the ledger.</p>
+      <div class="hero-cta">
+        <button class="btn btn-primary btn-lg" type="button" data-open-create>
+          Create a split
+          <span class="btn-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </span>
+        </button>
+        <a class="btn btn-ghost btn-lg" href="#how">How it works</a>
+      </div>
+      <div class="stats" aria-live="polite">
+        <div class="stat">
+          <span class="stat-label">Seats paid</span>
+          <strong id="stat-seats">—</strong>
+          <span class="stat-sub" id="stat-seats-sub">across all splits</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">USDC collected</span>
+          <strong id="stat-usdc">—</strong>
+          <span class="stat-sub">seat shares on Solana</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Virtual cards issued</span>
+          <strong id="stat-cards">—</strong>
+          <span class="stat-sub" id="stat-cards-sub">Vibed white-label</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="how wrap" id="how">
+      <h2 class="section-title">How ChipIn works</h2>
+      <ol class="steps">
+        <li>
+          <span class="step-num">01</span>
+          <h3>Create a split</h3>
+          <p>Name the subscription, set the total in USDC and the number of seats. ChipIn computes each seat share to the exact cent — nobody overpays by a rounding error.</p>
+        </li>
+        <li>
+          <span class="step-num">02</span>
+          <h3>Friends pay their seat</h3>
+          <p>Share one link. Every member gets a USDC-on-Solana payment link pinned to their exact share, and the pot fills up on a live progress bar.</p>
+        </li>
+        <li>
+          <span class="step-num">03</span>
+          <h3>The card pays the bill</h3>
+          <p>The moment the pot is full, ChipIn issues a Vibed white-label online card and tops it up for exactly the bill. When the merchant charges it, a signed <code>card.transaction</code> webhook lands in the ledger.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="splits-section wrap">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Live splits</h2>
+          <p class="section-sub">Open a split to pay a seat, issue the card and read the signed webhook feed — no signup needed.</p>
+        </div>
+        <button class="btn btn-ghost btn-sm" type="button" data-open-create>+ New split</button>
+      </div>
+      <div class="split-grid" id="split-grid" aria-live="polite">
+        <div class="skeleton-card skel" aria-hidden="true"></div>
+        <div class="skeleton-card skel" aria-hidden="true"></div>
+        <div class="skeleton-card skel" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <section class="feed-section wrap">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Signed webhook feed</h2>
+          <p class="section-sub">Every event lands on <code>POST /webhooks/vibed</code> and is accepted only after its <code>X-Vibed-Signature</code> (HMAC-SHA256) checks out.</p>
+        </div>
+        <span class="feed-live"><span class="dot" aria-hidden="true"></span>Live</span>
+      </div>
+      <div class="feed" id="home-feed" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span class="footer-brand">
+        <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true">
+          <defs>
+            <linearGradient id="brand-foot" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#9945ff"/>
+              <stop offset="1" stop-color="#14f195"/>
+            </linearGradient>
+          </defs>
+          <rect x="5" y="4" width="18" height="18" rx="6" fill="url(#brand-foot)" opacity=".45"/>
+          <rect x="9" y="9" width="18" height="18" rx="6" fill="url(#brand-foot)"/>
+          <path d="M19.4 14.2a4 4 0 1 0 0 7.6" fill="none" stroke="#05070d" stroke-width="2.6" stroke-linecap="round"/>
+        </svg>
+        ChipIn
+      </span>
+      <p class="footer-tag">Built for <strong>Vibed Hackathon</strong> — White-label Cards API · USDC on Solana</p>
+      <p class="footer-fine">ChipIn is open source under the MIT License. In Sandbox Demo Mode every payment, card and webhook is simulated locally and no real funds move.</p>
+    </div>
+  </footer>
+
+  <dialog class="modal" id="create-dialog" aria-labelledby="create-title">
+    <form id="create-form" novalidate>
+      <div class="modal-head">
+        <h2 id="create-title">Create a split</h2>
+        <button class="icon-btn" type="button" id="create-close" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <label class="field">
+        <span>Subscription name</span>
+        <input name="title" id="f-title" type="text" maxlength="48" placeholder="e.g. YouTube Premium" autocomplete="off" required>
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span>Total per month (USDC)</span>
+          <span class="input-prefix">
+            <span aria-hidden="true">$</span>
+            <input name="totalUsd" id="f-total" type="text" inputmode="decimal" placeholder="15.99" autocomplete="off" required>
+          </span>
+        </label>
+        <label class="field">
+          <span>Seats</span>
+          <input name="seats" id="f-seats" type="number" inputmode="numeric" min="2" max="12" step="1" value="4" required>
+        </label>
+      </div>
+      <label class="field">
+        <span>Next renewal date</span>
+        <input name="renewalDate" id="f-date" type="date" required>
+      </label>
+      <p class="share-preview" id="share-preview">4 seats · enter a total to see the per-seat share</p>
+      <p class="form-error" id="form-error" role="alert"></p>
+      <button class="btn btn-primary btn-block" type="submit" id="create-submit">Create split</button>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/ui.js" defer></script>
+  <script src="/app.js" defer></script>
+</body>
+</html>

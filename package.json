@@ -1,0 +1,19 @@
+{
+  "name": "chipin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ChipIn — split one online subscription between friends, collect seat shares in USDC on Solana, and let a Vibed white-label virtual card pay the renewal. Built for the Vibed Hackathon.",
+  "license": "MIT",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node src/server.js",
+    "test": "node --test test/api.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
