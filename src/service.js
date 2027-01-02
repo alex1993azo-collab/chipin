@@ -20,6 +20,12 @@ const MAX_EVENTS = 500;
 const MAX_PROCESSED = 2500;
 const SEED_EVENTS_PER_SPLIT = 60;
 
+// Smallest allowed seat share. Sandbox Demo Mode keeps the tiny $0.50 floor so sample
+// splits are easy to click through; Vibed API mode has to respect Vibed's own minimum
+// of $5.00 for POST /payments (USDC payment links) and for card top-ups.
+const MIN_SEAT_CENTS_DEMO = 50;
+const MIN_SEAT_CENTS_API = 500;
+
 const MODE_INFO = {
   demo: {
     id: 'demo',
@@ -218,11 +224,15 @@ class ChipInService {
     }
     this.persist();
 
-    // Drive the seeded history through the real signed-webhook pipeline.
-    for (const def of defs) {
-      const split = this.findSplit(def.id);
-      for (const seat of def.paid) {
-        await this.client.seatPaid({ splitId: split.id, seat, amountCents: split.seatPayments[seat - 1].amountCents });
+    // Drive the seeded history through the real signed-webhook pipeline — Sandbox Demo Mode only.
+    // The Vibed API client has no seatPaid() helper: in API mode real payment.completed webhooks
+    // write the history, so the seeded splits simply start with every seat unpaid.
+    if (this.isDemo) {
+      for (const def of defs) {
+        const split = this.findSplit(def.id);
+        for (const seat of def.paid) {
+          await this.client.seatPaid({ splitId: split.id, seat, amountCents: split.seatPayments[seat - 1].amountCents });
+        }
       }
     }
   }
@@ -528,8 +538,18 @@ class ChipInService {
     if (!Number.isInteger(seats) || seats < MIN_SEATS || seats > MAX_SEATS) {
       throw new ChipInError(400, 'INVALID_SEATS', `Seats must be a whole number from ${MIN_SEATS} to ${MAX_SEATS}.`);
     }
-    if (totalCents < seats * 50) {
-      throw new ChipInError(400, 'INVALID_TOTAL', 'Each seat needs at least $0.50 — raise the total or use fewer seats.');
+    // Share floor. The smallest share is floor(total / seats), so compare against that.
+    const smallestShareCents = Math.floor(totalCents / seats);
+    if (this.isDemo) {
+      if (smallestShareCents < MIN_SEAT_CENTS_DEMO) {
+        throw new ChipInError(400, 'INVALID_TOTAL', 'Each seat needs at least $0.50 — raise the total or use fewer seats.');
+      }
+    } else if (smallestShareCents < MIN_SEAT_CENTS_API) {
+      throw new ChipInError(
+        400,
+        'SEAT_BELOW_MIN',
+        `In Vibed API mode each seat must be at least $5.00 (Vibed's minimum for a USDC payment link and a card top-up). With ${seats} seats the total must be at least ${formatUsd(seats * MIN_SEAT_CENTS_API)} — raise the total or use fewer seats.`,
+      );
     }
     if (!isValidDateString(input.renewalDate)) {
       throw new ChipInError(400, 'INVALID_RENEWAL_DATE', 'Pick a valid renewal date (YYYY-MM-DD).');
@@ -614,6 +634,15 @@ class ChipInService {
     }
     const seat = this._pickUnpaidSeat(split, seatNum);
     const sp = split.seatPayments[seat - 1];
+    // API mode only (demo already returned above): never send Vibed an amount below its $5.00 minimum.
+    // This catches splits seeded or created before a Vibed key was configured.
+    if (sp.amountCents < MIN_SEAT_CENTS_API) {
+      throw new ChipInError(
+        400,
+        'SEAT_BELOW_MIN',
+        `Seat ${seat} is ${formatUsd(sp.amountCents)}. In Vibed API mode a seat payment link needs at least $5.00 (Vibed's minimum for POST /payments and card top-ups), so this split cannot be paid through the API.`,
+      );
+    }
     let payment;
     if (!split.cardId) {
       payment = await this.client.createPayment({

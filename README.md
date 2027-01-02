@@ -10,7 +10,7 @@ Built for **Vibed Hackathon** — White-label Cards API · USDC on Solana.
 
 ## What it does
 
-- **Create a split** — subscription name, monthly total in USDC, seat count (2–12) and next renewal date. Seat shares are computed in integer cents, so nobody overpays by a rounding error (e.g. `$15.99 / 4` → `$4.00, $4.00, $4.00, $3.99`).
+- **Create a split** — subscription name, monthly total in USDC, seat count (2–12) and next renewal date. Seat shares are computed in integer cents, so nobody overpays by a rounding error (e.g. `$15.99 / 4` → `$4.00, $4.00, $4.00, $3.99`). In Sandbox Demo Mode a seat needs at least $0.50; in Vibed API mode it needs at least **$5.00** (Vibed's minimum for `POST /payments` and card top-ups) — `POST /api/splits` answers `400 SEAT_BELOW_MIN` below that.
 - **Share one link** — `/split/:id` is public and needs no signup. Each unpaid seat also gets its own **USDC on Solana payment link** pinned to the exact share amount.
 - **Pay seats** — the pot fills up on a live progress bar. In Sandbox Demo Mode one tap sends a real, HMAC-signed `payment.completed` webhook through the server's own `POST /webhooks/vibed` endpoint.
 - **Card issued automatically at 100%** — a Vibed white-label **online** virtual card is created and topped up for the exact bill. The card is shown as a realistic virtual card (masked by default; demo details can be revealed).
@@ -57,7 +57,7 @@ No `VIBED_API_KEY` has been issued for this build yet, so ChipIn runs in **Sandb
 - Seat “USDC payment links” are illustrative Solana Pay-style URIs prefixed `DEMO` and carry a `no real funds` memo.
 - Every payment, card issue, top-up, merchant charge and freeze is **simulated locally** by `src/demo-vibed.js`, then delivered as a really signed webhook to `/webhooks/vibed`.
 - The webhook secret is generated randomly at boot when `VIBED_WEBHOOK_SECRET` is not set, so signatures are genuine HMAC-SHA256 for that process.
-- Three splits are pre-seeded on first boot so a visitor can try everything in seconds: **Netflix Premium** ($15.99 · 4 seats · 2/4 paid), **ChatGPT Team** ($100.00 · 4 seats · fully funded, card loaded with $100, ready for *Simulate renewal charge*), and **Spotify Family** ($19.99 · 6 seats · 1/6 paid).
+- Three splits are pre-seeded on first boot so a visitor can try everything in seconds (in Sandbox Demo Mode; with a Vibed key configured they start with every seat unpaid — see “Going live”): **Netflix Premium** ($15.99 · 4 seats · 2/4 paid), **ChatGPT Team** ($100.00 · 4 seats · fully funded, card loaded with $100, ready for *Simulate renewal charge*), and **Spotify Family** ($19.99 · 6 seats · 1/6 paid).
 
 ## Vibed Cards API integration
 
@@ -91,10 +91,13 @@ A missing, malformed or wrong signature is rejected with `401 INVALID_SIGNATURE`
 2. Set the environment variables below on your host (and redeploy).
 3. In **Vibed sandbox** mode the badge switches to “Vibed Sandbox (vbd_test_ key) — no real funds”: each seat’s **Pay with USDC** button creates a real checkout link through `POST /payments`; a signed `payment.completed` webhook marks the seat paid. The **Sandbox: mark as paid** button calls `POST /sandbox/payments/{id}/pay` to shortcut the same flow.
 4. A live key (`vbd_live_…`) works with the same code: swap the key, nothing else changes. Live card details are never sent to the browser — only last 4 and expiry, and only once Vibed confirms the card.
+5. **Rules that apply once a key is set (API mode):**
+   - Every seat must be at least **$5.00** — Vibed's minimum for a USDC payment link (`POST /payments`) and a card top-up. `POST /api/splits` refuses smaller shares with `400 SEAT_BELOW_MIN` and tells you the total needed for the seat count you picked; creating a seat payment link for a split that is still below that floor (for example a seeded sample split) is refused locally with the same error instead of calling Vibed.
+   - On a fresh database in API mode the three sample splits are still created, but with **every seat unpaid and no events**: the demo payment history is only replayed in Sandbox Demo Mode, because in API mode real signed `payment.completed` webhooks write the ledger.
 
 Real API prices (from `GET /pricing`, November 2026 docs): issuing a card $20.10 once, top-up = amount + 3 %, no monthly fee; the `online` card has its own price list (`online_card` in `/pricing`: $10.05 issue, 3.8 % + $0.10 top-up, minimum $5). Those Vibed fees are not part of the demo simulation — in Sandbox Demo Mode the card is topped up with exactly the subscription amount and nothing is charged.
 
-**Honest status:** the demo path (no key) is exercised end-to-end by the automated tests. The Vibed API branch is written against the published OpenAPI spec and docs, but has not been exercised against a live Vibed key yet because no key has been issued for this project.
+**Honest status:** the demo path (no key) is exercised end-to-end by the automated tests, and the Vibed API branch now has offline tests as well (a fake `vbd_test_`-shaped key with a stubbed transport: seeding on an empty disk, the $5.00 seat floor, and the exact `POST /payments` request). That branch is written against the published OpenAPI spec and docs and has still not been exercised against a real Vibed key because no key has been issued for this project.
 
 ## Run locally
 
@@ -110,8 +113,9 @@ No environment variables are required for Sandbox Demo Mode. Data is written to 
 
 ```bash
 npm test
-# 9 tests: seeding, validation, exact cent shares, seat payments → card + top-up,
-# freeze/unfreeze, renewal charge, webhook signature rejection, replay idempotency, restart persistence
+# 14 tests: seeding, validation, exact cent shares, seat payments → card + top-up,
+# freeze/unfreeze, renewal charge, webhook signature rejection, replay idempotency, restart persistence,
+# plus API mode with a fake vbd_test_ key: seed on an empty disk, $5.00 seat floor, POST /payments body
 ```
 
 An optional browser end-to-end run (Playwright, desktop + mobile, 43 checks, saves `screenshots/*.png`) lives in `test/ui.e2e.js`:

@@ -328,3 +328,132 @@ test('ChipIn API — end to end', async (t) => {
     try { await app.close(); } catch (_) { /* already closed */ }
   }
 });
+
+/* -------------------------------------------------------------------------- *
+ *  Vibed API mode — exercised with a FAKE sandbox-shaped key and a stubbed
+ *  Vibed transport. No real key is used and no request ever leaves the
+ *  process; the stub records exactly what the app would have sent.
+ * -------------------------------------------------------------------------- */
+
+test('ChipIn API mode (fake vbd_test_ key, stubbed Vibed transport)', async (t) => {
+  const FAKE_KEY = 'vbd_test_fake_key_for_tests_not_a_real_secret';
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chipin-api-test-'));
+  const chipin = createChipInServer({ dataDir: dir, apiKey: FAKE_KEY, webhookSecret: SECRET, seed: true });
+  const server = await new Promise((resolve) => {
+    const s = chipin.app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  const base = `http://127.0.0.1:${server.address().port}`;
+
+  // Stubbed Vibed API transport: records each request instead of sending it.
+  const calls = [];
+  chipin.service.client.fetchImpl = async (url, opts = {}) => {
+    calls.push({
+      url,
+      method: opts.method,
+      headers: opts.headers,
+      body: opts.body ? JSON.parse(opts.body) : undefined,
+    });
+    return {
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      text: async () => JSON.stringify({
+        id: `pay_test_${String(calls.length).padStart(4, '0')}`,
+        object: 'payment',
+        status: 'waiting',
+        purpose: 'seat',
+        amount_usd: opts.body ? JSON.parse(opts.body).amount_usd : undefined,
+        checkout_url: 'https://vibed.cards/pay/pay_test_stub',
+        expires_at: '2027-02-01T12:00:00Z',
+      }),
+    };
+  };
+
+  let apiSplit;
+  try {
+    await t.test('seed() on an empty disk in API mode: no crash, no Vibed call, splits start unpaid', async () => {
+      // Before the fix this threw: TypeError this.client.seatPaid is not a function
+      await chipin.ready(base);
+      assert.equal(calls.length, 0, 'seeding never calls the Vibed API');
+
+      const health = await json(base, 'GET', '/api/health');
+      assert.equal(health.status, 200);
+      assert.equal(health.data.mode.id, 'vibed_sandbox');
+      assert.equal(health.data.mode.demo, false);
+
+      const state = await json(base, 'GET', '/api/state');
+      assert.equal(state.status, 200);
+      assert.equal(state.data.mode.id, 'vibed_sandbox');
+      assert.equal(state.data.splits.length, 3);
+      for (const s of state.data.splits) {
+        assert.equal(s.paidSeats, 0, `${s.id} starts with no paid seats in API mode`);
+        assert.equal(s.card, null);
+      }
+      assert.equal(state.data.events.length, 0, 'no demo history is replayed in API mode');
+      assert.equal(state.data.stats.cardsIssued, 0);
+      assert.equal(chipin.db.seeded, true);
+      assert.ok(fs.existsSync(path.join(dir, 'db.json')), 'seeded splits were persisted');
+      assert.equal(chipin.service.mode, 'vibed_sandbox');
+    });
+
+    await t.test('POST /api/splits rejects any seat below $5.00 in API mode', async () => {
+      const roundingEdge = await json(base, 'POST', '/api/splits', { title: 'YouTube Premium', totalUsd: '19.99', seats: 4, renewalDate: '2027-02-01' });
+      assert.equal(roundingEdge.status, 400);
+      assert.equal(roundingEdge.data.error, 'SEAT_BELOW_MIN');
+      assert.match(roundingEdge.data.message, /\$5\.00/);
+      assert.match(roundingEdge.data.message, /at least \$20\.00/, 'tells the user the total needed for 4 seats');
+
+      const twoFifty = await json(base, 'POST', '/api/splits', { title: 'iCloud+', totalUsd: '10.00', seats: 4, renewalDate: '2027-02-01' });
+      assert.equal(twoFifty.status, 400);
+      assert.equal(twoFifty.data.error, 'SEAT_BELOW_MIN');
+
+      const cheap = await json(base, 'POST', '/api/splits', { title: 'Netflix Basic', totalUsd: '8.00', seats: 2, renewalDate: '2027-02-01' });
+      assert.equal(cheap.status, 400);
+      assert.equal(cheap.data.error, 'SEAT_BELOW_MIN');
+
+      const state = await json(base, 'GET', '/api/state');
+      assert.equal(state.data.splits.length, 3, 'rejected splits are not stored');
+      assert.equal(calls.length, 0, 'validation is local — no Vibed call');
+    });
+
+    await t.test('POST /api/splits accepts seats of exactly $5.00 in API mode', async () => {
+      const ok = await json(base, 'POST', '/api/splits', { title: 'ChatGPT Plus', totalUsd: '20.00', seats: 4, renewalDate: '2027-02-01' });
+      assert.equal(ok.status, 201);
+      apiSplit = ok.data.split;
+      assert.match(apiSplit.id, /^spl_[a-f0-9]{8}$/);
+      assert.deepEqual(apiSplit.shares, [500, 500, 500, 500]);
+      assert.equal(ok.data.mode.id, 'vibed_sandbox');
+      assert.equal(calls.length, 0, 'creating a split is local');
+    });
+
+    await t.test('API-mode seat payment: below-$5 seats stopped locally, $5 seats sent to POST /payments', async () => {
+      // Seeded sample splits are below the API floor → rejected before any HTTP call.
+      const low = await json(base, 'POST', '/api/splits/netflix-premium/seats/1/pay', {});
+      assert.equal(low.status, 400);
+      assert.equal(low.data.error, 'SEAT_BELOW_MIN');
+      assert.match(low.data.message, /\$5\.00/);
+      assert.equal(calls.length, 0, 'nothing was sent to Vibed for a sub-$5 seat');
+
+      // A $5.00 seat goes through the stubbed Vibed transport with the right body.
+      const pay = await json(base, 'POST', `/api/splits/${apiSplit.id}/seats/1/pay`, {});
+      assert.equal(pay.status, 200);
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0].url, 'https://vibed.cards/api/v1/payments');
+      assert.equal(calls[0].method, 'POST');
+      assert.equal(calls[0].headers.Authorization, `Bearer ${FAKE_KEY}`);
+      assert.equal(calls[0].body.type, 'card');
+      assert.equal(calls[0].body.card_type, 'online');
+      assert.equal(calls[0].body.amount_usd, 5);
+      assert.equal(calls[0].body.client_ref, apiSplit.id);
+      assert.equal(pay.data.payment.id, 'pay_test_0001');
+      assert.equal(pay.data.payment.seat, 1);
+      assert.equal(pay.data.payment.amountCents, 500);
+      assert.equal(pay.data.payment.sandboxPay, true);
+      assert.equal(pay.data.payment.checkoutUrl, 'https://vibed.cards/pay/pay_test_stub');
+      assert.ok(chipin.db.payments.pay_test_0001, 'pending payment link recorded');
+      assert.equal(pay.data.split.paidSeats, 0, 'seat stays unpaid until the signed payment.completed webhook');
+    });
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
